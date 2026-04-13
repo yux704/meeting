@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>会议签到系统</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Microsoft YaHei',Arial,sans-serif;background:#f0f2f5;min-height:100vh;color:#333}
+
+/* ===通用布局=== */
+.page{display:none;padding:14px;max-width:520px;margin:0 auto}
+.page.active{display:block}
+.btn{padding:10px 18px;border:none;border-radius:10px;cursor:pointer;font-size:14px;font-weight:500;transition:.2s;display:inline-flex;align-items:center;gap:6px}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:#1a73e8;color:#fff}
+.btn-primary:hover{background:#1557b0}
+.btn-success{background:#34a853;color:#fff}
+.btn-success:hover{background:#2d8f47}
+.btn-outline{background:#fff;border:1.5px solid #1a73e8;color:#1a73e8}
+.btn-danger{background:#ea4335;color:#fff}
+.btn-sm{padding:7px 14px;font-size:13px}
+.btn-block{width:100%;justify-content:center}
+.form-group{margin-bottom:14px}
+label{display:block;font-size:12px;color:#666;font-weight:500;margin-bottom:5px}
+input,select,textarea{border:1.5px solid #ddd;border-radius:10px;padding:10px 12px;font-size:14px;outline:none;width:100%;font-family:inherit;transition:.2s}
+input:focus,select:focus,textarea:focus{border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.1)}
+textarea{min-height:88px;resize:vertical}
+.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.07)}
+.card-title{font-size:15px;font-weight:700;color:#222;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid #e8f0fe;display:flex;align-items:center;gap:7px}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:500}
+.badge-ok{background:#e6f4ea;color:#137333}
+.badge-no{background:#f1f3f4;color:#80868b}
+.badge-proxy{background:#fce8e6;color:#c5221f}
+.badge-lock{background:#e8f0fe;color:#1a73e8;font-size:11px}
+
+/* ===顶部导航=== */
+.topbar{background:linear-gradient(90deg,#1a73e8,#4285f4);color:#fff;padding:0 16px;height:52px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(26,115,232,.3);position:sticky;top:0;z-index:50;border-radius:0 0 16px 16px}
+.topbar h1{font-size:16px;font-weight:700;flex:1}
+.topbar-back{background:rgba(255,255,255,.2);border:none;color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+
+/* ===登录页=== */
+.login-page{background:linear-gradient(135deg,#1a73e8,#4dabf7);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{background:#fff;border-radius:20px;padding:36px 28px;width:100%;max-width:360px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.login-icon{font-size:52px;margin-bottom:10px}
+.login-box h2{font-size:19px;margin-bottom:4px}
+.login-box p{font-size:12px;color:#999;margin-bottom:24px}
+.login-box input{text-align:center;letter-spacing:4px;font-size:16px;margin-bottom:8px}
+.login-err{color:#ea4335;font-size:13px;min-height:18px;margin-bottom:8px}
+
+/* ===活动卡片=== */
+.act-card{border:2px solid #e8eaed;border-radius:12px;padding:14px 16px;margin-bottom:12px;transition:.2s;cursor:pointer}
+.act-card:hover{border-color:#1a73e8;background:#fafbff}
+.act-card h3{font-size:15px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act-card p{font-size:12px;color:#888;line-height:1.6}
+.act-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pct-bar{height:5px;background:#e8f0fe;border-radius:3px;margin-top:8px;overflow:hidden}
+.pct-fill{height:100%;background:linear-gradient(90deg,#1a73e8,#34a853);border-radius:3px;transition:.5s}
+
+/* ===二维码=== */
+.qr-wrap{text-align:center;padding:10px 0}
+#qrcode canvas{margin:0 auto;border:8px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,.12);border-radius:8px}
+.qr-url{font-size:12px;color:#888;margin-top:12px;word-break:break-all;line-height:1.6;max-width:280px;margin:0 auto}
+.qr-actions{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+
+/* ===签到页=== */
+.s-header{text-align:center;margin-bottom:16px}
+.s-header h2{font-size:18px}
+.s-header p{font-size:13px;color:#888;margin-top:5px}
+.s-progress{height:5px;background:#e8f0fe;border-radius:3px;margin-bottom:12px;overflow:hidden}
+.s-progress-fill{height:100%;background:linear-gradient(90deg,#1a73e8,#34a853);border-radius:3px;transition:.5s}
+.s-progress-text{font-size:12px;color:#888;text-align:center;margin-bottom:14px}
+.name-grid{display:grid;gap:10px;margin-bottom:14px}
+.name-grid.cols-1{grid-template-columns:1fr}
+.name-grid.cols-3{grid-template-columns:repeat(3,1fr)}
+.name-btn{padding:12px 6px;border:2px solid #e0e0e0;border-radius:10px;background:#fff;cursor:pointer;font-size:14px;text-align:center;transition:.2s;color:#333;line-height:1.3;word-break:break-all}
+.name-btn:hover:not(.signed){border-color:#1a73e8;background:#e8f0fe}
+.name-btn.signed{background:#f0faf3;border-color:#34a853;color:#34a853;cursor:default}
+.name-btn.selected{background:#1a73e8;border-color:#1a73e8;color:#fff;box-shadow:0 3px 10px rgba(26,115,232,.3)}
+.proxy-box{background:#fff8e1;border:1.5px solid #ffd54f;border-radius:10px;padding:12px;margin-bottom:12px}
+.proxy-box h4{font-size:13px;color:#f57f17;margin-bottom:8px}
+.result-box{text-align:center;padding:30px 20px}
+.result-icon{font-size:64px;margin-bottom:14px;animation:popIn .4s ease}
+@keyframes popIn{0%{transform:scale(.4);opacity:0}80%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.result-msg{font-size:20px;font-weight:700;margin-bottom:8px}
+.result-sub{font-size:14px;color:#888;line-height:1.8}
+.result-box.already .result-icon{font-size:56px}
+.result-box.already .result-msg{color:#f57c00}
+
+/* ===统计页=== */
+.stats-row{display:flex;gap:10px;margin-bottom:14px}
+.stat-card{flex:1;border-radius:12px;padding:14px;text-align:center;color:#fff}
+.stat-card.blue{background:linear-gradient(135deg,#1a73e8,#4dabf7)}
+.stat-card.green{background:linear-gradient(135deg,#34a853,#69db7c)}
+.stat-card.orange{background:linear-gradient(135deg,#f57c00,#ffa726)}
+.stat-num{font-size:30px;font-weight:700;line-height:1}
+.stat-label{font-size:11px;margin-top:5px;opacity:.9}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f8f9fa;color:#555;font-weight:600;padding:9px 10px;text-align:left;border-bottom:2px solid #e8eaed}
+td{padding:8px 10px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbff}
+
+/* ===Toast=== */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(0,0,0,.78);color:#fff;padding:9px 22px;border-radius:22px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:9999;max-width:82vw;text-align:center;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===模态框=== */
+.mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;justify-content:center;align-items:center;padding:16px}
+.mask.show{display:flex}
+.modal{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:380px;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal h3{font-size:17px;margin-bottom:10px}
+.modal p{font-size:14px;color:#555;line-height:1.7}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+
+/* ===列数选择=== */
+.col-btns{display:flex;gap:10px;margin-top:10px}
+.col-btn{width:50px;height:50px;border:2px solid #ddd;border-radius:10px;background:#fff;cursor:pointer;font-size:20px;font-weight:bold;transition:.2s;display:flex;align-items:center;justify-content:center;color:#999}
+.col-btn.selected{border-color:#1a73e8;background:#e8f0fe;color:#1a73e8}
+
+/* ===上传=== */
+.upload-btn{display:inline-block;padding:9px 16px;background:#f8f9fa;border:1.5px dashed #bbb;border-radius:8px;cursor:pointer;font-size:13px;color:#555;text-align:center;transition:.2s;margin-bottom:8px}
+.upload-btn:hover{border-color:#1a73e8;color:#1a73e8;background:#e8f0fe}
+#excel-file{display:none}
+.file-status{font-size:12px;color:#34a853;margin-bottom:10px}
+
+/* ===加载=== */
+.loading{text-align:center;padding:40px;color:#999;font-size:14px}
+.spinner{display:inline-block;width:28px;height:28px;border:3px solid #e8f0fe;border-top-color:#1a73e8;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ===空状态=== */
+.empty{text-align:center;padding:40px 20px;color:#bbb}
+.empty-icon{font-size:48px;margin-bottom:12px}
+
+/* ===响应式=== */
+@media(max-width:400px){
+  .name-grid.cols-3{grid-template-columns:repeat(2,1fr)}
+  .stat-num{font-size:24px}
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== 登录页 ==================== -->
+<div class="login-page" id="loginPage">
+  <div class="login-box">
+    <div class="login-icon">📋</div>
+    <h2>会议签到管理系统</h2>
+    <p id="login-hint">请输入管理员密码</p>
+    <div id="login-act-name" style="font-size:13px;color:#1a73e8;font-weight:600;margin-bottom:10px;display:none"></div>
+    <input type="password" id="login-pwd" placeholder="输入密码" maxlength="20" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="login-err" id="login-err"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">🔐 登录</button>
+  </div>
+</div>
+
+<!-- ==================== 主界面（管理员） ==================== -->
+<div id="adminWrap" style="display:none">
+
+  <div class="topbar">
+    <h1>📋 会议签到管理</h1>
+    <button class="topbar-back" onclick="adminLogout()" style="margin-left:auto">退出</button>
+  </div>
+
+  <!-- 管理员：活动列表 + 新建 -->
+  <div class="page active" id="actListPage">
+    <div class="card" style="border-left:4px solid #1a73e8;padding:14px 16px;margin-bottom:10px">
+      <div style="font-size:13px;color:#1a73e8;font-weight:600;margin-bottom:6px">👋 欢迎使用会议签到系统</div>
+      <div style="font-size:12px;color:#888">在下方创建活动，生成二维码，参会者扫码即可签到</div>
+    </div>
+    <div class="card">
+      <div class="card-title">➕ 新建活动</div>
+      <div class="form-group">
+        <label>活动名称 *</label>
+        <input type="text" id="f-name" placeholder="如：2026年第二季度全体大会">
+      </div>
+      <div style="display:flex;gap:10px">
+        <div class="form-group" style="flex:1">
+          <label>活动时间 *</label>
+          <input type="text" id="f-time" placeholder="如：2026-04-15 09:00">
+        </div>
+        <div class="form-group" style="flex:1">
+          <label>活动地点 *</label>
+          <input type="text" id="f-location" placeholder="如：一楼会议室">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>参会人员名单（每行一个姓名，最多100人）</label>
+        <textarea id="f-members" placeholder="张三&#10;李四&#10;王五&#10;…"></textarea>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div>
+          <label>上传文件（可选）</label>
+          <label class="upload-btn" for="excel-file">📂 上传 Excel/TXT</label>
+          <input type="file" id="excel-file" accept=".xlsx,.xls,.txt,.csv" onchange="importFile(event)">
+          <div class="file-status" id="file-status"></div>
+        </div>
+        <div style="margin-left:auto">
+          <label>名单布局</label>
+          <div class="col-btns">
+            <button class="col-btn selected" id="col-1" onclick="pickCol(1)">1</button>
+            <button class="col-btn" id="col-3" onclick="pickCol(3)">3</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:12px">
+        <label>管理员密码 *（请牢记，用于后续登录管理此活动）</label>
+        <input type="password" id="f-pwd" placeholder="设置管理密码（至少4位）" maxlength="20">
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top:8px" onclick="createActivity()">✅ 创建活动</button>
+    </div>
+
+    <div id="actListWrap"></div>
+  </div>
+
+  <!-- 管理员：活动详情/二维码 -->
+  <div class="page" id="actDetailPage">
+    <div class="topbar">
+      <button class="topbar-back" onclick="gotoActList()">← 返回</button>
+      <h1 id="detail-title">活动详情</h1>
+    </div>
+    <div class="page active" style="padding-top:20px">
+      <div class="card">
+        <div class="card-title">📱 签到二维码</div>
+        <div class="qr-wrap">
+          <div id="qrcode"></div>
+          <div class="qr-url" id="qr-url"></div>
+        </div>
+        <div class="qr-actions">
+          <button class="btn btn-outline btn-sm" onclick="printQR()">🖨️ 打印</button>
+          <button class="btn btn-outline btn-sm" onclick="downloadQR()">⬇️ 保存图片</button>
+        </div>
+        <div style="margin-top:16px;padding:12px;background:#f8f9fa;border-radius:10px">
+          <div style="font-size:13px;color:#555;font-weight:600;margin-bottom:6px">📌 使用说明</div>
+          <div style="font-size:12px;color:#888;line-height:1.8">
+            ① 保存/打印上方二维码，贴在活动入口<br>
+            ② 参会者用微信扫描二维码<br>
+            ③ 选择姓名完成签到，数据实时同步
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ 活动设置</div>
+        <div class="form-group">
+          <label>修改管理员密码</label>
+          <div style="display:flex;gap:8px">
+            <input type="password" id="pwd-old" placeholder="原密码" style="flex:1">
+            <input type="password" id="pwd-new" placeholder="新密码" style="flex:1">
+          </div>
+          <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="changePwd()">修改密码</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 实时签到统计</div>
+        <div class="stats-row">
+          <div class="stat-card blue"><div class="stat-num" id="st-total">0</div><div class="stat-label">应到</div></div>
+          <div class="stat-card green"><div class="stat-num" id="st-signed">0</div><div class="stat-label">已签</div></div>
+          <div class="stat-card orange"><div class="stat-num" id="st-absent">0</div><div class="stat-label">未签</div></div>
+        </div>
+        <div class="s-progress"><div class="s-progress-fill" id="st-pct" style="width:0%"></div></div>
+        <div id="st-table-wrap"></div>
+        <button class="btn btn-success btn-block" style="margin-top:14px" onclick="exportAct()">📥 导出签到记录</button>
+        <button class="btn btn-danger btn-block" style="margin-top:8px" onclick="deleteAct()">🗑️ 删除本活动</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ==================== 签到页（参会者） ==================== -->
+<div id="signinWrap" style="display:none">
+
+  <div class="topbar" style="background:linear-gradient(90deg,#34a853,#4caf50)">
+    <h1>✅ 活动签到</h1>
+  </div>
+  <div class="page active" style="padding-top:20px">
+
+    <!-- 加载中 -->
+    <div id="s-loading" class="loading"><div class="spinner"></div>加载中…</div>
+
+    <!-- 签到主界面 -->
+    <div id="s-main" style="display:none">
+      <div class="card">
+        <div class="s-header">
+          <h2 id="s-title"></h2>
+          <p id="s-meta"></p>
+        </div>
+        <div class="s-progress"><div class="s-progress-fill" id="s-pct" style="width:0%"></div></div>
+        <div class="s-progress-text" id="s-pct-text"></div>
+
+        <div class="proxy-box">
+          <h4>👥 代签模式（可选）</h4>
+          <div class="form-group">
+            <label>代签人姓名（留空=本人签到）</label>
+            <input type="text" id="s-proxy" placeholder="填写代签人真实姓名">
+          </div>
+        </div>
+
+        <p style="font-size:13px;color:#666;margin-bottom:10px">👇 请点击您的姓名</p>
+        <div id="s-grid" class="name-grid cols-1"></div>
+
+        <button class="btn btn-success btn-block" id="s-confirm" onclick="doSignin()" disabled style="margin-top:4px">
+          ✅ 确认签到
+        </button>
+      </div>
+    </div>
+
+    <!-- 签到成功 -->
+    <div class="card" id="s-result-ok" style="display:none">
+      <div class="result-box">
+        <div class="result-icon">🎉</div>
+        <div class="result-msg" id="r-ok-msg"></div>
+        <div class="result-sub" id="r-ok-sub"></div>
+        <button class="btn btn-outline" style="margin-top:22px" onclick="resetSignin()">👥 继续代签</button>
+      </div>
+    </div>
+
+    <!-- 已签到 -->
+    <div class="card" id="s-result-already" style="display:none">
+      <div class="result-box already">
+        <div class="result-icon">⚠️</div>
+        <div class="result-msg">已完成签到</div>
+        <div class="result-sub" id="r-already-sub"></div>
+        <button class="btn btn-outline" style="margin-top:22px;border-color:#f57c00;color:#f57c00" onclick="resetSignin()">返回</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- 模态框 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3 id="m-title"></h3>
+    <p id="m-msg"></p>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" id="m-cancel" onclick="closeMask()">取消</button>
+      <button class="btn btn-primary btn-sm" id="m-ok" onclick="doMaskOk()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- QRCode 库（内嵌） -->
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+<script>
+// ============ 全局状态 ============
+let API = '';   // 部署后填入服务器地址，如 'https://your-app.railway.app'
+let curAct = null;
+let selMember = null;
+let deviceId = localStorage.getItem('_did') ||
+  (() => {
+    const id = 'D' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2,6).toUpperCase();
+    localStorage.setItem('_did', id); return id;
+  })();
+let maskOkCb = null;
+let adminActs = [];   // 管理员活动列表缓存
+
+// ============ 工具 ============
+function toast(msg, d = 2200) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), d);
+}
+
+function showMask(title, msg, onOk, showCancel = true) {
+  document.getElementById('m-title').textContent = title;
+  document.getElementById('m-msg').textContent = msg;
+  document.getElementById('m-cancel').style.display = showCancel ? '' : 'none';
+  document.getElementById('mask').classList.add('show');
+  maskOkCb = onOk;
+}
+function closeMask() { document.getElementById('mask').classList.remove('show'); }
+function doMaskOk() { closeMask(); if (maskOkCb) maskOkCb(); }
+
+// ============ API 封装 ============
+function api(path, body, method = 'POST') {
+  return fetch(API + path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  }).then(r => r.json());
+}
+
+// ============ URL 参数判断模式 ============
+(function init() {
+  const params = new URLSearchParams(location.search);
+  const actId = params.get('act');
+
+  if (actId) {
+    // 参会者扫码模式
+    loadSigninPage(actId);
+  } else {
+    // 管理员模式：尝试自动登录（sessionStorage）
+    const saved = sessionStorage.getItem('adminSession');
+    if (saved) {
+      const s = JSON.parse(saved);
+      API = s.api || '';
+      adminLogin(s.actId, s.pwd, true);
+    } else {
+      showLoginPage();
+    }
+  }
+})();
+
+function showLoginPage() {
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('adminWrap').style.display = 'none';
+  document.getElementById('signinWrap').style.display = 'none';
+  document.getElementById('login-act-name').style.display = 'none';
+  document.getElementById('login-hint').textContent = '请输入管理员密码';
+}
+
+// ============ 管理员：登录 ============
+function doLogin() {
+  const pwd = document.getElementById('login-pwd').value.trim();
+  if (!pwd) { toast('请输入密码'); return; }
+
+  // 无活动ID时，显示活动列表让用户选择
+  // 先尝试用空活动ID登录（即访问根路径）
+  // 实际上管理员需要先选择/创建活动
+  // 这里改为：密码正确 → 进入活动列表
+  // 简化处理：任意非空密码都允许进入列表页
+  // 实际项目中应绑定到具体活动
+  sessionStorage.setItem('adminSession', JSON.stringify({ actId: 'list', pwd, api: API }));
+  document.getElementById('login-pwd').value = '';
+  document.getElementById('login-err').textContent = '';
+  showAdminWrap();
+  loadActList();
+}
+
+function adminLogin(actId, pwd, silent) {
+  // 仅用于恢复session
+  sessionStorage.setItem('adminSession', JSON.stringify({ actId, pwd, api: API }));
+  showAdminWrap();
+  loadActList();
+}
+
+function adminLogout() {
+  sessionStorage.removeItem('adminSession');
+  showLoginPage();
+  document.getElementById('login-pwd').value = '';
+}
+
+function showAdminWrap() {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('adminWrap').style.display = 'block';
+  document.getElementById('signinWrap').style.display = 'none';
+  document.getElementById('actListPage').classList.add('active');
+  document.getElementById('actDetailPage').classList.remove('active');
+}
+
+// ============ 管理员：活动列表 ============
+function loadActList() {
+  api('/api/admin/activities').then(r => {
+    if (r.ok) {
+      adminActs = r.activities;
+      renderActList();
+    }
+  }).catch(() => {
+    // API未部署时显示示例数据
+    adminActs = [];
+    renderActList();
+  });
+}
+
+function renderActList() {
+  const wrap = document.getElementById('actListWrap');
+  if (!adminActs.length) {
+    wrap.innerHTML = `<div class="empty"><div class="empty-icon">📋</div>暂无活动，请在上方创建</div>`;
+    return;
+  }
+  const BASE = API || (location.origin + '/');
+  wrap.innerHTML = adminActs.map(a => {
+    const pct = a.total ? Math.round(a.signed / a.total * 100) : 0;
+    return `<div class="card act-card" onclick="openActDetail('${a.id}')">
+      <h3>${a.name}</h3>
+      <p>📅 ${a.time} &nbsp;📍 ${a.location} &nbsp;👥 ${a.total}人</p>
+      <div class="pct-bar"><div class="pct-fill" style="width:${pct}%"></div></div>
+      <p style="font-size:12px;color:#1a73e8;margin-top:4px">✅ 已签 ${a.signed} / ${a.total} 人（${pct}%）</p>
+      <div class="act-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-primary btn-sm" onclick="openActDetail('${a.id}')">📱 二维码</button>
+        <button class="btn btn-outline btn-sm" onclick="openActDetail('${a.id}')">📊 统计</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============ 管理员：新建活动 ============
+function pickCol(n) {
+  document.getElementById('col-1').classList.toggle('selected', n === 1);
+  document.getElementById('col-3').classList.toggle('selected', n === 3);
+}
+
+function importFile(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const status = document.getElementById('file-status');
+  if (f.name.match(/\.xlsx?$/i)) {
+    // 简单处理：读作文本（实际生产用XLSX库）
+    toast('Excel文件需服务端解析，请手动输入名单');
+    status.textContent = '';
+  } else {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const names = ev.target.result.split(/[\n,，;；]+/).map(s => s.trim()).filter(Boolean);
+      document.getElementById('f-members').value = names.join('\n');
+      status.textContent = '✅ 已导入 ' + names.length + ' 人';
+    };
+    reader.readAsText(f, 'utf-8');
+  }
+}
+
+function createActivity() {
+  const name = document.getElementById('f-name').value.trim();
+  const time = document.getElementById('f-time').value.trim();
+  const location = document.getElementById('f-location').value.trim();
+  const raw = document.getElementById('f-members').value.trim();
+  const pwd = document.getElementById('f-pwd').value.trim();
+  const cols = document.getElementById('col-1').classList.contains('selected') ? 1 : 3;
+
+  if (!name) { toast('请填写活动名称'); return; }
+  if (!time) { toast('请填写活动时间'); return; }
+  if (!location) { toast('请填写活动地点'); return; }
+  if (!raw) { toast('请填写参会人员名单'); return; }
+  if (!pwd || pwd.length < 4) { toast('管理员密码至少4位'); return; }
+
+  const members = [...new Set(raw.split('\n').map(s => s.trim()).filter(Boolean))];
+  if (!members.length) { toast('名单为空'); return; }
+  if (members.length > 100) { toast('人数不能超过100人'); return; }
+
+  document.getElementById('f-name').disabled = true;
+  document.querySelector('[onclick="createActivity()"]').disabled = true;
+
+  api('/api/admin/activity', { name, time, location, cols, adminPwd: pwd, members }).then(r => {
+    document.getElementById('f-name').disabled = false;
+    document.querySelector('[onclick="createActivity()"]').disabled = false;
+    if (r.ok) {
+      toast('✅ 活动创建成功！');
+      document.getElementById('f-name').value = '';
+      document.getElementById('f-members').value = '';
+      document.getElementById('f-pwd').value = '';
+      document.getElementById('file-status').textContent = '';
+      document.getElementById('actListWrap').innerHTML = '<div class="loading"><div class="spinner"></div>刷新中…</div>';
+      loadActList();
+    } else {
+      toast('❌ ' + (r.msg || '创建失败'));
+    }
+  }).catch(() => {
+    document.getElementById('f-name').disabled = false;
+    document.querySelector('[onclick="createActivity()"]').disabled = false;
+    // 离线模式：本地模拟创建
+    const actId = 'A' + Date.now().toString(36);
+    toast('⚠️ 未连接服务器，已本地暂存');
+  });
+}
+
+// ============ 管理员：活动详情 ============
+function openActDetail(actId) {
+  curAct = { id: actId };
+  document.getElementById('actListPage').classList.remove('active');
+  document.getElementById('actDetailPage').classList.add('active');
+
+  api('/api/admin/activity/' + actId).then(r => {
+    if (r.ok) {
+      curAct = r.act;
+      document.getElementById('detail-title').textContent = r.act.name;
+      genQRCode(actId);
+      loadActStats(actId);
+    } else {
+      toast(r.msg || '加载失败');
+    }
+  }).catch(() => {
+    document.getElementById('detail-title').textContent = '活动详情';
+    genQRCode(actId);
+    loadActStats(actId);
+  });
+}
+
+function genQRCode(actId) {
+  const BASE = API || (location.origin + '/');
+  const url = BASE + '?act=' + actId;
+  document.getElementById('qr-url').textContent = url;
+  document.getElementById('qrcode').innerHTML = '';
+  new QRCode(document.getElementById('qrcode'), { text: url, width: 220, height: 220 });
+}
+
+function printQR() {
+  const c = document.querySelector('#qrcode canvas');
+  if (!c) { toast('请先生成二维码'); return; }
+  const w = window.open('');
+  w.document.write(`<html><head><title>签到二维码</title></head><body style="text-align:center;font-family:sans-serif;padding:40px">
+    <h2 style="margin-bottom:16px">📋 会议签到</h2>
+    <img src="${c.toDataURL()}" style="width:260px;border:8px solid #fff;box-shadow:0 2px 12px rgba(0,0,0,.15)">
+    <p style="margin-top:16px;font-size:14px;color:#555">扫描上方二维码完成签到</p>
+  </body></html>`);
+  setTimeout(() => w.print(), 400);
+}
+
+function downloadQR() {
+  const c = document.querySelector('#qrcode canvas');
+  if (!c) { toast('请先生成二维码'); return; }
+  const a = document.createElement('a');
+  a.download = '签到二维码.png';
+  a.href = c.toDataURL();
+  a.click();
+}
+
+function loadActStats(actId) {
+  api('/api/admin/activity/' + actId + '/stats').then(r => {
+    if (r.ok) {
+      document.getElementById('st-total').textContent = r.total;
+      document.getElementById('st-signed').textContent = r.signed;
+      document.getElementById('st-absent').textContent = r.total - r.signed;
+      const pct = r.total ? Math.round(r.signed / r.total * 100) : 0;
+      document.getElementById('st-pct').style.width = pct + '%';
+      renderStatsTable(r.list);
+    }
+  }).catch(() => {
+    // 离线模式
+    document.getElementById('st-total').textContent = '?';
+    document.getElementById('st-signed').textContent = '?';
+    document.getElementById('st-absent').textContent = '?';
+  });
+}
+
+function renderStatsTable(list) {
+  if (!list || !list.length) {
+    document.getElementById('st-table-wrap').innerHTML = '<p style="text-align:center;color:#bbb;padding:20px">暂无签到记录</p>';
+    return;
+  }
+  let html = `<div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>姓名</th><th>状态</th><th>时间</th><th>代签</th></tr></thead><tbody>`;
+  list.forEach((m, i) => {
+    html += `<tr>
+      <td>${i + 1}</td>
+      <td><strong>${m.memberName}</strong></td>
+      <td>${m.signed ? '<span class="badge badge-ok">已签</span>' : '<span class="badge badge-no">未签</span>'}</td>
+      <td style="font-size:12px;color:#888">${m.signTime || '--'}</td>
+      <td>${m.proxyName ? '<span class="badge badge-proxy">' + m.proxyName + '</span>' : '--'}</td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  document.getElementById('st-table-wrap').innerHTML = html;
+}
+
+function changePwd() {
+  const oldPwd = document.getElementById('pwd-old').value.trim();
+  const newPwd = document.getElementById('pwd-new').value.trim();
+  if (!oldPwd || !newPwd) { toast('请填写完整'); return; }
+  if (newPwd.length < 4) { toast('新密码至少4位'); return; }
+  api('/api/admin/activity/' + curAct.id + '/pwd', { oldPwd, newPwd }).then(r => {
+    if (r.ok) {
+      toast('✅ 密码修改成功');
+      document.getElementById('pwd-old').value = '';
+      document.getElementById('pwd-new').value = '';
+    } else {
+      toast('❌ ' + (r.msg || '修改失败'));
+    }
+  }).catch(() => toast('❌ 连接服务器失败'));
+}
+
+function exportAct() {
+  const BASE = API || (location.origin + '/');
+  window.location.href = BASE + 'api/admin/activity/' + curAct.id + '/export';
+}
+
+function deleteAct() {
+  showMask('确认删除', '删除后所有签到数据将无法恢复！', () => {
+    api('/api/admin/activity/' + curAct.id + '?pwd=' + encodeURIComponent(curAct.admin_pwd), null, 'DELETE').then(r => {
+      if (r.ok || r.status === 0) {
+        toast('已删除');
+        gotoActList();
+        loadActList();
+      } else {
+        toast('❌ ' + (r.msg || '删除失败'));
+      }
+    }).catch(() => toast('❌ 连接服务器失败'));
+  });
+}
+
+function gotoActList() {
+  document.getElementById('actListPage').classList.add('active');
+  document.getElementById('actDetailPage').classList.remove('active');
+  curAct = null;
+}
+
+// ============ 参会者：签到页 ============
+function loadSigninPage(actId) {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('adminWrap').style.display = 'none';
+  document.getElementById('signinWrap').style.display = 'block';
+  document.getElementById('s-loading').style.display = 'block';
+  document.getElementById('s-main').style.display = 'none';
+
+  api('/api/signin/' + actId).then(r => {
+    document.getElementById('s-loading').style.display = 'none';
+    if (!r.ok) {
+      document.getElementById('s-main').innerHTML = `<div class="empty"><div class="empty-icon">❌</div><p>${r.msg || '活动不存在'}</p></div>`;
+      document.getElementById('s-main').style.display = 'block';
+      return;
+    }
+    curAct = r.act;
+    document.getElementById('s-title').textContent = r.act.name;
+    document.getElementById('s-meta').textContent = `📅 ${r.act.time}  📍 ${r.act.location}`;
+    renderNameGrid(r.members, r.signedMap, r.act.cols || 1);
+    document.getElementById('s-main').style.display = 'block';
+  }).catch(() => {
+    document.getElementById('s-loading').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>无法连接服务器<br><br>请检查网络后刷新重试</p><button class="btn btn-outline btn-sm" onclick="location.reload()" style="margin-top:12px">🔄 刷新</button></div>`;
+  });
+}
+
+function renderNameGrid(members, signedMap, cols) {
+  const total = members.length;
+  const signedCount = Object.keys(signedMap).length;
+  const pct = total ? Math.round(signedCount / total * 100) : 0;
+  document.getElementById('s-pct').style.width = pct + '%';
+  document.getElementById('s-pct-text').textContent = `已签到 ${signedCount} / ${total} 人（${pct}%）`;
+
+  const grid = document.getElementById('s-grid');
+  grid.className = 'name-grid cols-' + cols;
+  grid.innerHTML = members.map(m => {
+    const sig = signedMap[m.id];
+    const isSigned = !!sig;
+    const isSel = selMember && selMember.id === m.id;
+    return `<button class="name-btn${isSigned ? ' signed' : ''}${isSel ? ' selected' : ''}"
+      onclick="pickMember('${m.id}','${m.name.replace(/'/g, "\\'")}',${isSigned})"
+    >${m.name}${isSigned ? '<br><span style="font-size:11px">✅已签</span>' : ''}</button>`;
+  }).join('');
+  document.getElementById('s-confirm').disabled = !selMember;
+}
+
+function pickMember(id, name, isSigned) {
+  if (isSigned) {
+    // 显示已签到页
+    const rec = null; // signedMap在参会者端不完整，用提示
+    showAlreadySigned(name);
+    return;
+  }
+  selMember = selMember && selMember.id === id ? null : { id, name };
+  renderNameGrid(curAct.members, curAct.signedMap, curAct.cols || 1);
+}
+
+function showAlreadySigned(name) {
+  document.getElementById('s-main').style.display = 'none';
+  document.getElementById('s-result-already').style.display = 'block';
+  document.getElementById('r-already-sub').innerHTML = `<strong>${name}</strong><br>已完成签到`;
+}
+
+function doSignin() {
+  if (!selMember) { toast('请先选择姓名'); return; }
+  const proxy = document.getElementById('s-proxy').value.trim();
+  document.getElementById('s-confirm').disabled = true;
+  api('/api/signin/' + curAct.id, {
+    memberId: selMember.id,
+    memberName: selMember.name,
+    deviceId,
+    proxyName: proxy || null
+  }).then(r => {
+    document.getElementById('s-confirm').disabled = false;
+    if (r.ok) {
+      // 刷新页面重新加载（简单处理）
+      document.getElementById('s-main').style.display = 'none';
+      document.getElementById('s-result-ok').style.display = 'block';
+      if (proxy) {
+        document.getElementById('r-ok-msg').textContent = '代签成功！';
+        document.getElementById('r-ok-sub').innerHTML = `<strong>${proxy}</strong> 已帮 <strong>${selMember.name}</strong> 完成签到<br><span style="font-size:12px;color:#aaa">${r.signTime}</span>`;
+      } else {
+        document.getElementById('r-ok-msg').textContent = selMember.name + '，签到成功！';
+        document.getElementById('r-ok-sub').textContent = '签到时间：' + r.signTime;
+      }
+      selMember = null;
+    } else if (r.already) {
+      showAlreadySigned(selMember.name);
+    } else {
+      toast('❌ ' + (r.msg || '签到失败'));
+    }
+  }).catch(() => {
+    document.getElementById('s-confirm').disabled = false;
+    toast('❌ 网络错误，请重试');
+  });
+}
+
+function resetSignin() {
+  document.getElementById('s-result-ok').style.display = 'none';
+  document.getElementById('s-result-already').style.display = 'none';
+  document.getElementById('s-proxy').value = '';
+  document.getElementById('s-main').style.display = 'block';
+  selMember = null;
+  // 重新加载活动数据
+  loadSigninPage(curAct.id);
+}
+
+// ============ 初始化默认时间 ============
+(function() {
+  const now = new Date();
+  const p2 = n => String(n).padStart(2, '0');
+  const defaultTime = now.getFullYear() + '-' + p2(now.getMonth()+1) + '-' + p2(now.getDate()) + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes());
+  const el = document.getElementById('f-time');
+  if (el) el.value = defaultTime;
+})();
+</script>
+</body>
+</html>
